@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>單據套印工具</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="updateBar" hidden></div>
+<header id="hdr">
+  <h1>單據套印工具</h1>
+  <label class="hsel">版型 <select id="tplSel"></select></label>
+  <span class="chip" id="chipPrinter" title="這台電腦列印目前版型使用的印表機"></span>
+  <span class="spacer"></span>
+  <span class="chip" id="chipUser"></span>
+  <span class="chip" id="chipData"></span>
+</header>
+<nav class="tabs" role="tablist" id="tabs">
+  <button data-tab="single" role="tab">逐筆套印</button>
+  <button data-tab="batch" role="tab">批次套印</button>
+  <button data-tab="records" role="tab">套印記錄</button>
+  <button data-tab="parties" role="tab">往來對象</button>
+  <button data-tab="design" role="tab">版型設計</button>
+  <button data-tab="printer" role="tab">印表機校正</button>
+  <button data-tab="settings" role="tab">設定與說明</button>
+</nav>
+<main id="view"></main>
+
+<section id="setup" hidden>
+  <div class="setup-card">
+    <h2>開始使用單據套印工具</h2>
+    <p class="note">這些設定只需要做一次，之後可以在「設定與說明」修改。</p>
+    <label class="blk">你的名字<span class="note">會記錄在套印記錄裡，方便同仁查詢是誰印的</span>
+      <input id="suName" autocomplete="off"></label>
+    <fieldset>
+      <legend>資料要存在哪裡</legend>
+      <label class="opt"><input type="radio" name="suMode" value="shared" checked>
+        <span><b>和同仁共用</b><br><span class="note">選一個大家都能開啟的資料夾，例如網路磁碟、NAS，或已同步到電腦的 OneDrive、Google 雲端硬碟資料夾。版型、往來對象和套印記錄會共用。第一位同仁選好後，其他人選同一個資料夾即可。</span></span></label>
+      <div class="pickrow"><button class="btn" id="suPick">選擇資料夾</button><span id="suPath" class="note">尚未選擇</span></div>
+      <label class="opt"><input type="radio" name="suMode" value="local">
+        <span><b>只存在這台電腦</b><br><span class="note" id="suLocalPath"></span></span></label>
+    </fieldset>
+    <p id="suErr" class="err" hidden></p>
+    <button class="btn pri big" id="suGo">開始使用</button>
+  </div>
+</section>
+
+<dialog id="dlgPaste">
+  <h3>從 Excel 貼上</h3>
+  <p class="note">在 Excel 選取資料範圍（可含標題列）後複製，貼到下面。標題和欄位名稱相同時會自動對應；沒有標題列則依欄位順序填入（自動計算和單據號碼欄位會略過）。</p>
+  <textarea id="pasteTa" rows="10" placeholder="在這裡貼上"></textarea>
+  <div class="dlg-actions">
+    <button class="btn" data-close>取消</button>
+    <button class="btn" id="pasteReplace">取代現有資料</button>
+    <button class="btn pri" id="pasteAppend">加在現有資料後面</button>
+  </div>
+</dialog>
+
+<dialog id="dlgAsk">
+  <h3></h3>
+  <p class="note" data-desc></p>
+  <input data-inp>
+  <div class="dlg-actions"><button class="btn" data-cancel>取消</button><button class="btn pri" data-ok>確定</button></div>
+</dialog>
+
+<dialog id="dlgCols" class="wide">
+  <h3>編輯資料欄位</h3>
+  <p class="note">資料欄位是輸入畫面上要填的項目。「自動計算」用公式，例如 <code>ROUND({銷售額合計}*0.05)</code>；預設值填「今天」會自動帶入當天日期。「從往來對象帶入」設定後，輸入代號或名稱就會自動帶出資料。改名時，單據上對應的欄位會一起更新。</p>
+  <div class="tablewrap"><table class="grid colgrid"><thead><tr><th>名稱</th><th>類型</th><th>預設值或公式</th><th>從往來對象帶入</th><th></th></tr></thead><tbody id="colsBody"></tbody></table></div>
+  <div class="dlg-actions">
+    <button class="btn" id="colsAdd">新增欄位</button><span class="spacer"></span>
+    <button class="btn" data-close>取消</button><button class="btn pri" id="colsApply">套用</button>
+  </div>
+</dialog>
+
+<datalist id="dlCode"></datalist>
+<datalist id="dlName"></datalist>
+<div id="printRoot"></div>
+<div id="toast" role="status"></div>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
