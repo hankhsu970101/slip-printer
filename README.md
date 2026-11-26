@@ -43,7 +43,7 @@
 ```
 npm install
 npm start          # 開發模式執行
-npm run dist       # 產生 Windows 安裝檔與免安裝版（在 Windows 上直接執行即可；在 Linux 上需要 wine 與 wine32）
+npm run dist       # 產生 Windows 安裝檔與免安裝版（Windows 或 Linux 皆可，不需要 wine）
 ```
 
 Mac 版：在 Mac 上執行 `npx electron-builder --mac`。

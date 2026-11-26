@@ -45,12 +45,12 @@ async function tab(c, t) { await c.page.click(`#tabs button[data-tab="${t}"]`); 
 (async () => {
   const A = await launch('A');
   await setup(A, '王小明');
-  ok(files(path.join(SHARED, 'templates')).length === 5, '首次設定後建立 5 個內建版型');
+  ok(files(path.join(SHARED, 'templates')).length === 8, '首次設定後建立 8 個內建版型');
   ok(fs.existsSync(path.join(SHARED, '套印資料.json')), '共用資料夾已初始化');
 
   // 逐筆套印：存款單
   const fill = async (c, col, v) => { await c.page.fill(`.entry input[data-col="${col}"]`, v); };
-  await fill(A, '代號', 'U01'); await fill(A, '帳號', '01234567890123'); await fill(A, '戶名', '國立○○大學'); await fill(A, '金額', '125800'); await fill(A, '存款人', '王小明');
+  await fill(A, '代號', 'U01'); await fill(A, '帳號', '123456789012'); await fill(A, '戶名', '國立○○大學'); await fill(A, '金額', '125800'); await fill(A, '存款人', '王小明');
   await sleep(300);
   ok((await A.page.textContent('[data-hint="金額"]')).includes('壹拾貳萬伍仟捌佰元整'), '金額下方顯示中文大寫');
   await shot(A, '01-single');
@@ -64,11 +64,11 @@ async function tab(c, t) { await c.page.click(`#tabs button[data-tab="${t}"]`); 
   const recs = readAll(path.join(SHARED, 'records', month()));
   ok(recs.length === 1 && recs[0].values['金額'] === '125800' && recs[0].by === '王小明', '寫入套印記錄（含使用者）');
   const parties = readAll(path.join(SHARED, 'parties'));
-  ok(parties.length === 1 && parties[0].code === 'U01' && parties[0].account === '01234567890123', '列印後自動建立往來對象');
+  ok(parties.length === 1 && parties[0].code === 'U01' && parties[0].account === '123456789012', '列印後自動建立往來對象');
   ok(await A.page.inputValue('.entry input[data-col="帳號"]') === '', '列印後清空輸入');
   // 代號帶入
   await fill(A, '代號', 'U01'); await A.page.press('.entry input[data-col="代號"]', 'Enter');
-  ok(await A.page.inputValue('.entry input[data-col="戶名"]') === '國立○○大學' && await A.page.inputValue('.entry input[data-col="帳號"]') === '01234567890123', '輸入代號後自動帶入戶名與帳號');
+  ok(await A.page.inputValue('.entry input[data-col="戶名"]') === '國立○○大學' && await A.page.inputValue('.entry input[data-col="帳號"]') === '123456789012', '輸入代號後自動帶入戶名與帳號');
   await A.page.click('[data-a="clearForm"]');
 
   // 號碼登錄：三聯式發票
@@ -82,7 +82,7 @@ async function tab(c, t) { await c.page.click(`#tabs button[data-tab="${t}"]`); 
   // 第二位同仁
   const B = await launch('B');
   await setup(B, '李小華');
-  ok(files(path.join(SHARED, 'templates')).length === 5, '第二位同仁加入後版型沒有重複');
+  ok(files(path.join(SHARED, 'templates')).length === 8, '第二位同仁加入後版型沒有重複');
   await pickTpl(B, 'inv3');
 
   const paste = async (c, who) => {
@@ -110,11 +110,11 @@ async function tab(c, t) { await c.page.click(`#tabs button[data-tab="${t}"]`); 
   ok((await A.page.$$('tr.done')).length === 5, '印過的列標示已印');
 
   // 版型修改同步到另一台
-  await pickTpl(A, 'deposit'); await tab(A, 'design');
+  await pickTpl(A, 'hn-deposit'); await tab(A, 'design');
   await A.page.click('.fieldlist div:has-text("戶名")');
   await A.page.fill('#panel [data-f="x"]', '45.5'); await sleep(1500);
   await B.page.evaluate(() => refresh()); await sleep(300);
-  const bx = await B.page.evaluate(() => ST.templates.find(t => t.id === 'deposit').fields.find(f => f.src === '戶名').x);
+  const bx = await B.page.evaluate(() => ST.templates.find(t => t.id === 'hn-deposit').fields.find(f => f.src === '戶名').x);
   ok(bx === 45.5, '同仁修改版型後，另一台電腦重新整理即可看到');
   await shot(A, '04-design');
   await A.page.click('[data-a="editCols"]'); await sleep(300); await shot(A, '05-columns'); await A.page.click('#dlgCols [data-close]');

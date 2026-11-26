@@ -261,30 +261,41 @@ html,body{margin:0;padding:0;background:#fff}
     } return f;
   }
   const sumF = n => Array.from({ length: n }, (_, i) => `{金額${i + 1}}`).join('+');
+  /* 銀行單據：華南、聯邦帳號皆為 12 碼。欄位位置為示意，需以空白單據掃描圖對位。 */
+  function bankSlips(code, bank) {
+    const acct = { cells: 12, cellW: 7 };
+    return [
+      { id: code + '-deposit', name: bank + ' 存款憑條', bank, w: 190, h: 95, font: 'kai', bg: null, bgOp: .5,
+        columns: [C('日期', { def: '今天' }), C('代號', { party: 'code' }), C('帳號', { party: 'account' }), C('戶名', { party: 'name' }), C('金額'), C('存款人'), C('電話'), C('備註')],
+        fields: [...dateF(128, 10), F('帳號', 'chars', 38, 22, acct), F('戶名', 'text', 38, 33, { w: 110, fs: 14 }),
+          F('金額', 'digitsUpper', 38, 46, { cells: 9, cellW: 12, fs: 14 }), F('金額', 'upper', 38, 58, { w: 100, prefix: '新臺幣' }),
+          F('金額', 'number', 140, 58, { w: 40, align: 'right', prefix: '$', fs: 13 }),
+          F('存款人', 'text', 38, 70, { w: 60 }), F('電話', 'text', 120, 70, { w: 50 }), F('備註', 'text', 38, 81, { w: 120, fs: 10 })],
+        sample: { 日期: '2026/11/26', 帳號: '123456789012', 戶名: '國立○○大學', 金額: '125800', 存款人: '王小明', 電話: '02-2345-6789' } },
+      { id: code + '-withdraw', name: bank + ' 取款憑條', bank, w: 190, h: 95, font: 'kai', bg: null, bgOp: .5,
+        columns: [C('日期', { def: '今天' }), C('代號', { party: 'code' }), C('帳號', { party: 'account' }), C('戶名', { party: 'name' }), C('金額'), C('備註')],
+        fields: [...dateF(128, 10), F('帳號', 'chars', 38, 22, acct), F('戶名', 'text', 38, 33, { w: 110, fs: 14 }),
+          F('金額', 'digitsUpper', 38, 46, { cells: 9, cellW: 12, fs: 14 }), F('金額', 'upper', 38, 58, { w: 100, prefix: '新臺幣' }),
+          F('金額', 'number', 140, 58, { w: 40, align: 'right', prefix: '$', fs: 13 }), F('備註', 'text', 38, 78, { w: 120, fs: 10 })],
+        sample: { 日期: '2026/11/26', 帳號: '123456789012', 戶名: '國立○○大學', 金額: '20000' } },
+      { id: code + '-remit', name: bank + ' 匯款申請書', bank, w: 210, h: 110, font: 'kai', bg: null, bgOp: .5,
+        columns: [C('日期', { def: '今天' }), C('受款人代號', { party: 'code' }), C('收款銀行', { party: 'bank' }), C('收款分行', { party: 'branch' }),
+          C('收款行代號', { party: 'bankCode' }), C('收款帳號', { party: 'account' }), C('收款人戶名', { party: 'name' }), C('金額'),
+          C('匯款人'), C('匯款人帳號'), C('匯款人電話'), C('匯款人地址'), C('附言')],
+        fields: [...dateF(150, 10), F('收款銀行', 'text', 35, 20, { w: 60 }), F('收款分行', 'text', 100, 20, { w: 45 }),
+          F('收款行代號', 'chars', 155, 20, { cells: 7, cellW: 6 }), F('收款帳號', 'chars', 35, 30, { cells: 16, cellW: 6 }),
+          F('收款人戶名', 'text', 35, 40, { w: 140, fs: 14 }),
+          F('金額', 'digitsUpper', 35, 52, { cells: 10, cellW: 11, fs: 14 }), F('金額', 'upper', 35, 64, { w: 110, prefix: '新臺幣' }),
+          F('金額', 'number', 155, 64, { w: 45, align: 'right', prefix: '$' }), F('匯款人', 'text', 35, 75, { w: 70 }),
+          F('匯款人帳號', 'chars', 115, 75, { cells: 12, cellW: 6 }), F('匯款人電話', 'text', 35, 85, { w: 60 }),
+          F('匯款人地址', 'text', 100, 85, { w: 100, fs: 10 }), F('附言', 'text', 35, 96, { w: 165, fs: 10 })],
+        sample: { 日期: '2026/11/26', 收款銀行: '臺灣銀行', 收款分行: '公館分行', 收款行代號: '0040093', 收款帳號: '009001234567',
+          收款人戶名: '○○股份有限公司', 金額: '36500', 匯款人: '國立○○大學', 匯款人帳號: '123456789012', 匯款人電話: '02-1234-5678', 附言: '發票 AB12345678' } }
+    ];
+  }
   function presets() {
     return [
-      { id: 'deposit', name: '存款單', w: 190, h: 100, font: 'kai', bg: null, bgOp: .5,
-        columns: [C('日期', { def: '今天' }), C('代號', { party: 'code' }), C('帳號', { party: 'account' }), C('戶名', { party: 'name' }), C('金額'), C('存款人'), C('電話'), C('備註')],
-        fields: [...dateF(128, 10), F('帳號', 'chars', 38, 22, { cells: 14, cellW: 6 }), F('戶名', 'text', 38, 33, { w: 110, fs: 14 }),
-          F('金額', 'digitsUpper', 38, 47, { cells: 9, cellW: 12, fs: 14 }), F('金額', 'number', 140, 60, { w: 40, align: 'right', prefix: '$', fs: 13 }),
-          F('存款人', 'text', 38, 70, { w: 60 }), F('電話', 'text', 120, 70, { w: 50 }), F('備註', 'text', 38, 82, { w: 120, fs: 10 })],
-        sample: { 日期: '2026/11/07', 帳號: '01234567890123', 戶名: '國立○○大學', 金額: '125800', 存款人: '王小明', 電話: '02-2345-6789' } },
-      { id: 'withdraw', name: '提款單', w: 190, h: 100, font: 'kai', bg: null, bgOp: .5,
-        columns: [C('日期', { def: '今天' }), C('代號', { party: 'code' }), C('帳號', { party: 'account' }), C('戶名', { party: 'name' }), C('金額'), C('備註')],
-        fields: [...dateF(128, 10), F('帳號', 'chars', 38, 22, { cells: 14, cellW: 6 }), F('戶名', 'text', 38, 33, { w: 110, fs: 14 }),
-          F('金額', 'digitsUpper', 38, 47, { cells: 9, cellW: 12, fs: 14 }), F('金額', 'number', 140, 60, { w: 40, align: 'right', prefix: '$', fs: 13 }),
-          F('備註', 'text', 38, 80, { w: 120, fs: 10 })],
-        sample: { 日期: '115/11/07', 帳號: '01234567890123', 戶名: '國立○○大學', 金額: '20000' } },
-      { id: 'remit', name: '匯款單', w: 210, h: 110, font: 'kai', bg: null, bgOp: .5,
-        columns: [C('日期', { def: '今天' }), C('受款人代號', { party: 'code' }), C('收款銀行', { party: 'bank' }), C('收款分行', { party: 'branch' }),
-          C('收款帳號', { party: 'account' }), C('收款人戶名', { party: 'name' }), C('金額'), C('匯款人'), C('匯款人電話'), C('匯款人地址'), C('附言')],
-        fields: [...dateF(150, 10), F('收款銀行', 'text', 35, 22, { w: 65 }), F('收款分行', 'text', 110, 22, { w: 50 }),
-          F('收款帳號', 'chars', 35, 32, { cells: 16, cellW: 5.5 }), F('收款人戶名', 'text', 35, 42, { w: 130, fs: 14 }),
-          F('金額', 'digitsUpper', 35, 54, { cells: 10, cellW: 11, fs: 14 }), F('金額', 'upper', 35, 66, { w: 110, prefix: '新臺幣' }),
-          F('金額', 'number', 155, 66, { w: 45, align: 'right', prefix: '$' }), F('匯款人', 'text', 35, 78, { w: 70 }),
-          F('匯款人電話', 'text', 120, 78, { w: 60 }), F('匯款人地址', 'text', 35, 88, { w: 160, fs: 10 }), F('附言', 'text', 35, 98, { w: 160, fs: 10 })],
-        sample: { 日期: '2026/11/07', 收款銀行: '臺灣銀行', 收款分行: '公館分行', 收款帳號: '012345678901', 收款人戶名: '○○股份有限公司',
-          金額: '36500', 匯款人: '國立○○大學', 匯款人電話: '02-1234-5678', 附言: '發票 AB12345678' } },
+      ...bankSlips('hn', '華南銀行'), ...bankSlips('ub', '聯邦銀行'),
       { id: 'inv3', name: '三聯式統一發票（手開）', w: 190, h: 127, font: 'kai', bg: null, bgOp: .5,
         columns: [C('發票號碼', { kind: 'serial' }), C('日期', { def: '今天' }), C('買受人代號', { party: 'code' }), C('買受人', { party: 'name' }),
           C('統一編號', { party: 'taxId' }), C('地址', { party: 'address' }), ...itemCols(5),

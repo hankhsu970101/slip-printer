@@ -133,7 +133,9 @@ async function seedPresets() {
 /* ---------- 頁首與分頁 ---------- */
 function renderHeader() {
   const t = tpl();
-  $('#tplSel').innerHTML = ST.templates.map(x => `<option value="${x.id}" ${t && x.id === t.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+  const groups = [];
+  ST.templates.forEach(x => { const g = x.bank || '其他單據'; let e = groups.find(y => y[0] === g); if (!e) groups.push(e = [g, []]); e[1].push(x); });
+  $('#tplSel').innerHTML = groups.map(([g, list]) => `<optgroup label="${esc(g)}">${list.map(x => `<option value="${x.id}" ${t && x.id === t.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
   $('#chipPrinter').textContent = t ? '印表機：' + printerLabel(pset(t).printer) : '';
   $('#chipUser').textContent = userName();
   const chip = $('#chipData'), d = ST.syncedAt;
@@ -1200,7 +1202,13 @@ async function boot() {
   if (!ST.local.dataDir) await showSetup();
   else if (!ST.info.dir.exists) await showUnreachable();
   await refresh();
-  if (!ST.templates.length) { await seedPresets(); await refresh(); }
+  if (!ST.templates.length) { await seedPresets(); await refresh(); ST.local.seedBanks = true; saveLocal(); }
+  else if (!ST.local.seedBanks) {   // 1.1 版起新增華南、聯邦範本：已在使用的資料夾補上一次
+    const have = new Set(ST.templates.map(t => t.id)), add = presets().map((t, i) => Object.assign(t, { order: i + 1 })).filter(t => t.bank && !have.has(t.id));
+    for (const t of add) await api.put('templates', t);
+    if (add.length) { await refresh(true); if (!ST.templates.some(t => t.id === ST.local.active)) ST.local.active = add[0].id; }
+    ST.local.seedBanks = true; saveLocal();
+  }
   renderDatalists(); renderHeader();
   ST.booted = true;
   await go(ST.local.tab && RENDER[ST.local.tab] ? ST.local.tab : 'single');
