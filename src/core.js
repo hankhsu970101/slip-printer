@@ -262,7 +262,7 @@ html,body{margin:0;padding:0;background:#fff}
   }
   const sumF = n => Array.from({ length: n }, (_, i) => `{金額${i + 1}}`).join('+');
   /* 銀行單據：華南、聯邦帳號皆為 12 碼。欄位位置為示意，需以空白單據掃描圖對位。 */
-  function bankSlips(code, bank) {
+  function legacyBankSlips(code, bank) {   // 1.1 版的示意版型，只用來判斷舊版型是否未經修改
     const acct = { cells: 12, cellW: 7 };
     return [
       { id: code + '-deposit', name: bank + ' 存款憑條', bank, w: 190, h: 95, font: 'kai', bg: null, bgOp: .5,
@@ -293,9 +293,16 @@ html,body{margin:0;padding:0;background:#fff}
           收款人戶名: '○○股份有限公司', 金額: '36500', 匯款人: '國立○○大學', 匯款人帳號: '123456789012', 匯款人電話: '02-1234-5678', 附言: '發票 AB12345678' } }
     ];
   }
+  const BANK_LAYOUT = 'scan-2026-11-26';
+  function bankList() {
+    if (typeof root.bankTemplates === 'function') return root.bankTemplates();
+    if (typeof require === 'function') { try { return require('./banks.js')(); } catch (e) {} }
+    return [];
+  }
+  const layoutSig = t => (t.fields || []).map(f => `${f.src}@${f.x},${f.y}`).join('|');
   function presets() {
     return [
-      ...bankSlips('hn', '華南銀行'), ...bankSlips('ub', '聯邦銀行'),
+      ...bankList(),
       { id: 'inv3', name: '三聯式統一發票（手開）', w: 190, h: 127, font: 'kai', bg: null, bgOp: .5,
         columns: [C('發票號碼', { kind: 'serial' }), C('日期', { def: '今天' }), C('買受人代號', { party: 'code' }), C('買受人', { party: 'name' }),
           C('統一編號', { party: 'taxId' }), C('地址', { party: 'address' }), ...itemCols(5),
@@ -319,6 +326,6 @@ html,body{margin:0;padding:0;background:#fff}
 
   const Core = { MM, UPPER, uid, r1, esc, FONTS, fontStack, TF, CELL_TF, PARTY_FIELDS, parseNum, fmtNum, cnUpper, parseDate, today, pad2,
     evalFormula, normColumns, defaultValue, blankRow, rowVals, fmt, cellValues, overflowFields, fieldEl, fitAll, pageDims, buildPage,
-    PAGE_CSS, printDocument, calibrationSvg, parseSerialStart, serialStr, F, presets };
+    PAGE_CSS, printDocument, calibrationSvg, parseSerialStart, serialStr, F, presets, legacyBankSlips, layoutSig, BANK_LAYOUT };
   if (typeof module !== 'undefined' && module.exports) module.exports = Core; else root.Core = Core;
 })(typeof window !== 'undefined' ? window : globalThis);

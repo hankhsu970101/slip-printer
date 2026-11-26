@@ -41,7 +41,7 @@ function saveLocal() { later('local', () => api.setLocal(ST.local).catch(fail), 
 const tpl = () => ST.templates.find(t => t.id === ST.local.active) || ST.templates[0];
 function pset(t) {
   const all = ST.local.pset || (ST.local.pset = {});
-  return all[t.id] || (all[t.id] = { printer: '', paper: 'custom', rotate: 0, copies: 1, dialog: false, bold: false });
+  return all[t.id] || (all[t.id] = { printer: '', paper: 'custom', rotate: 0, copies: 1, dialog: false, bold: true });
 }
 function cal(t) {
   const all = ST.local.calib || (ST.local.calib = {}), k = t.id + '|' + (pset(t).printer || '');
@@ -124,6 +124,23 @@ async function refresh(noRender) {
     renderHeader();
     if (!noRender && (changedT || (changedP && ST.tab === 'parties')) && quiet() && ST.booted) await RENDER[ST.tab]();
   } catch (e) { ST.syncErr = e.message; renderHeader(); }
+}
+/* 1.2：以掃描檔量測的銀行版型取代 1.1 的示意版型（只取代沒被修改過的） */
+async function upgradeBankTemplates() {
+  const legacy = new Map([...Core.legacyBankSlips('hn', '華南銀行'), ...Core.legacyBankSlips('ub', '聯邦銀行')].map(t => [t.id, Core.layoutSig(t)]));
+  const pristine = t => !t.layout && !t.bg && legacy.get(t.id) === Core.layoutSig(t);
+  const banks = presets().filter(t => t.layout === Core.BANK_LAYOUT);
+  let added = 0, kept = [];
+  for (const p of banks) {
+    const e = ST.templates.find(t => t.id === p.id);
+    if (!e || (e.layout !== p.layout && pristine(e))) { await api.put('templates', p); added++; }
+    else if (e.layout !== p.layout) kept.push(e.name);
+  }
+  for (const id of ['ub-deposit', 'ub-withdraw']) { const e = ST.templates.find(t => t.id === id); if (e && pristine(e)) await api.del('templates', id); }
+  await refresh(true);
+  if (!ST.templates.some(t => t.id === ST.local.active)) ST.local.active = ST.templates[0] && ST.templates[0].id;
+  ST.local.seedLayout = Core.BANK_LAYOUT; saveLocal();
+  if (added) toast(`已加入依掃描檔對位的銀行版型 ${added} 個` + (kept.length ? `；${kept.join('、')}已被調整過，予以保留` : ''), 7000);
 }
 async function seedPresets() {
   const list = presets();
@@ -1202,13 +1219,8 @@ async function boot() {
   if (!ST.local.dataDir) await showSetup();
   else if (!ST.info.dir.exists) await showUnreachable();
   await refresh();
-  if (!ST.templates.length) { await seedPresets(); await refresh(); ST.local.seedBanks = true; saveLocal(); }
-  else if (!ST.local.seedBanks) {   // 1.1 版起新增華南、聯邦範本：已在使用的資料夾補上一次
-    const have = new Set(ST.templates.map(t => t.id)), add = presets().map((t, i) => Object.assign(t, { order: i + 1 })).filter(t => t.bank && !have.has(t.id));
-    for (const t of add) await api.put('templates', t);
-    if (add.length) { await refresh(true); if (!ST.templates.some(t => t.id === ST.local.active)) ST.local.active = add[0].id; }
-    ST.local.seedBanks = true; saveLocal();
-  }
+  if (!ST.templates.length) { await seedPresets(); await refresh(); ST.local.seedLayout = Core.BANK_LAYOUT; saveLocal(); }
+  if (ST.local.seedLayout !== Core.BANK_LAYOUT) await upgradeBankTemplates();
   renderDatalists(); renderHeader();
   ST.booted = true;
   await go(ST.local.tab && RENDER[ST.local.tab] ? ST.local.tab : 'single');

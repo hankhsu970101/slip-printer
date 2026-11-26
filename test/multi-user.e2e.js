@@ -45,7 +45,7 @@ async function tab(c, t) { await c.page.click(`#tabs button[data-tab="${t}"]`); 
 (async () => {
   const A = await launch('A');
   await setup(A, '王小明');
-  ok(files(path.join(SHARED, 'templates')).length === 8, '首次設定後建立 8 個內建版型');
+  ok(files(path.join(SHARED, 'templates')).length === 10, '首次設定後建立 10 個內建版型');
   ok(fs.existsSync(path.join(SHARED, '套印資料.json')), '共用資料夾已初始化');
 
   // 逐筆套印：存款單
@@ -54,7 +54,7 @@ async function tab(c, t) { await c.page.click(`#tabs button[data-tab="${t}"]`); 
   await sleep(300);
   ok((await A.page.textContent('[data-hint="金額"]')).includes('壹拾貳萬伍仟捌佰元整'), '金額下方顯示中文大寫');
   await shot(A, '01-single');
-  await A.page.focus('.entry input[data-col="備註"]');
+  await A.page.focus('.entry input[data-col]:last-of-type'); await A.page.evaluate(() => { const a = [...document.querySelectorAll('.entry input[data-col]')]; a[a.length - 1].focus(); });
   await A.page.keyboard.press('Enter');
   ok(await A.page.evaluate(() => document.activeElement.id === 'btnPrint'), '最後一欄按 Enter 移到列印按鈕');
   await A.page.keyboard.press('Enter');
@@ -82,7 +82,7 @@ async function tab(c, t) { await c.page.click(`#tabs button[data-tab="${t}"]`); 
   // 第二位同仁
   const B = await launch('B');
   await setup(B, '李小華');
-  ok(files(path.join(SHARED, 'templates')).length === 8, '第二位同仁加入後版型沒有重複');
+  ok(files(path.join(SHARED, 'templates')).length === 10, '第二位同仁加入後版型沒有重複');
   await pickTpl(B, 'inv3');
 
   const paste = async (c, who) => {
@@ -130,7 +130,7 @@ async function tab(c, t) { await c.page.click(`#tabs button[data-tab="${t}"]`); 
   await shot(A, '07-printer');
   await A.page.click('[data-a="printCalib"]'); await waitToast(A, '校正頁已送出'); await sleep(500);
   await tab(A, 'single');
-  await fill(A, '代號', 'U01'); await A.page.press('.entry input[data-col="代號"]', 'Enter'); await fill(A, '金額', '1234567890');
+  await fill(A, '代號', 'U01'); await A.page.press('.entry input[data-col="代號"]', 'Enter'); await fill(A, '金額', '12345678901');
   await A.page.keyboard.press('Control+Enter'); await sleep(500);
   const conf = await A.page.evaluate(() => (window.__conf || []).join(' / '));
   ok(/超過格數/.test(conf) && /金額/.test(conf), '金額位數超過格數時列印前提醒');

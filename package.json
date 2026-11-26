@@ -1,7 +1,7 @@
 {
   "name": "slip-printer",
   "productName": "單據套印工具",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "銀行存款單、提款單、匯款單、手開發票套印",
   "main": "main.js",
   "author": "Hank",
