@@ -108,7 +108,7 @@ function quiet() {
 async function refresh(noRender) {
   if (!ST.local.dataDir) return;
   try {
-    const [ts, ps] = await Promise.all([api.list('templates'), api.list('parties')]);
+    const [ts, ps, ss] = await Promise.all([api.list('templates'), api.list('parties'), api.list('sets')]);
     const now = Date.now();
     const keepT = new Map(ST.templates.filter(t => (ST.dirty.get(t.id) || 0) > now).map(t => [t.id, t]));
     const nextT = ts.map(t => keepT.get(t.id) || normColumns(t));
@@ -118,11 +118,12 @@ async function refresh(noRender) {
     keepP.forEach((p, id) => { if (!nextP.some(x => x.id === id)) nextP.push(p); });
     const sig = arr => arr.map(x => x.id + ':' + (x.updatedAt || '')).sort().join('|');
     const changedT = sig(nextT) !== sig(ST.templates), changedP = sig(nextP) !== sig(ST.parties);
-    ST.templates = nextT; sortT(); ST.parties = nextP;
+    const changedS = sig(ss) !== sig(ST.sets || []);
+    ST.templates = nextT; sortT(); ST.parties = nextP; ST.sets = ss;
     ST.syncedAt = new Date(); ST.syncErr = '';
     if (changedP) renderDatalists();
     renderHeader();
-    if (!noRender && (changedT || (changedP && ST.tab === 'parties')) && quiet() && ST.booted) await RENDER[ST.tab]();
+    if (!noRender && (changedT || (changedP && ST.tab === 'parties') || (changedS && ST.tab === 'monthly')) && quiet() && ST.booted) await RENDER[ST.tab]();
   } catch (e) { ST.syncErr = e.message; renderHeader(); }
 }
 /* 1.2：以掃描檔量測的銀行版型取代 1.1 的示意版型（只取代沒被修改過的） */
@@ -236,11 +237,12 @@ async function claimSerials(t, n) {
   return out;
 }
 async function releaseSerials(t, list) { for (const s of list) if (s) await api.del(`serials/${t.id}/used`, s).catch(() => {}); }
-async function saveRecords(t, valsList, serials, printer) {
+async function saveRecords(t, valsList, serials, printer, meta) {
   const d = new Date(), m = monthOf(d), batch = valsList.length > 1 ? uid() : '';
   for (let i = 0; i < valsList.length; i++) {
     const rec = { id: `${d.getTime().toString(36)}-${uid()}`, at: d.toISOString(), seq: i + 1, by: userName(), machine: ST.info.machine,
       tid: t.id, tname: t.name, values: valsList[i], serial: serials[i] || '', printer: printer || '', status: 'printed', batch };
+    if (meta) Object.assign(rec, { setId: meta.setId, setName: meta.setName, setItem: (meta.itemIds || [])[i] || '' });
     await api.put('records/' + m, rec);
     if (rec.serial) await api.put(`serials/${t.id}/used`, { id: rec.serial, status: 'used', recordId: rec.id, month: m, by: userName() });
   }
@@ -275,7 +277,7 @@ async function printJob(t, rowList, o = {}) {
       toast(/cancel/i.test(res.reason) ? '已取消列印' : '沒有印出：' + (res.reason || '請確認印表機已開啟並連線'), 7000);
       return { ok: false };
     }
-    if (!o.test) await saveRecords(t, valsList, serials, ps.printer);
+    if (!o.test) await saveRecords(t, valsList, serials, ps.printer, o.meta);
     toast(`已送出 ${valsList.length} 張到「${printerLabel(ps.printer)}」` + (serials.filter(Boolean).length ? `，號碼 ${serials[0]}${serials.length > 1 ? '～' + serials[serials.length - 1] : ''}` : ''));
     return { ok: true, serials, valsList };
   } catch (e) { fail(e); return { ok: false }; }
@@ -363,6 +365,7 @@ function renderBatch() {
     <button class="btn" data-a="importRows">匯入 Excel 或 CSV</button>
     <button class="btn" data-a="rowTemplate">下載匯入範本</button>
     <button class="btn" data-a="exportRows">匯出 Excel</button>
+    <button class="btn" data-a="toSet">存成每月固定</button>
     <button class="btn warn" data-a="delSel">刪除勾選的列</button>
     ${nDone ? `<button class="btn" data-a="clearDone">移除已列印的 ${nDone} 列</button>` : ''}
     <span class="spacer"></span>
@@ -519,7 +522,7 @@ function drawRecRows() {
     return `<tr data-rid="${r.id}" class="${r.status === 'void' ? 'void' : ''}" style="cursor:pointer">
       <td class="t">${fmtTime(r.at)}</td><td class="t">${esc(r.by || '')}</td><td class="t wrap">${esc(r.tname || '')}</td><td class="t">${esc(r.serial || '')}</td>
       <td class="t wrap">${esc(recSummary(r))}</td><td class="c">${r.status === 'void' ? '<span class="badge void">作廢</span>' : ''}</td>
-      <td class="c"><button class="btn sm" data-ra="reprint">重印</button> <button class="btn sm" data-ra="toBatch">加入批次</button> <button class="btn sm ${r.status === 'void' ? '' : 'warn'}" data-ra="void">${r.status === 'void' ? '取消作廢' : '作廢'}</button></td></tr>
+      <td class="c"><button class="btn sm" data-ra="reprint">重印</button> <button class="btn sm" data-ra="toBatch">加入批次</button> <button class="btn sm" data-ra="toSet">加入每月固定</button> <button class="btn sm ${r.status === 'void' ? '' : 'warn'}" data-ra="void">${r.status === 'void' ? '取消作廢' : '作廢'}</button></td></tr>
       ${open ? `<tr class="detail"><td colspan="7"><div class="kv">${Object.entries(v).filter(([, x]) => x !== '').map(([k, x]) => `<div><span>${esc(k)}：</span>${esc(x)}</div>`).join('')}</div>
         <p class="note" style="margin:6px 0 0">電腦：${esc(r.machine || '')}　印表機：${esc(printerLabel(r.printer))}${r.status === 'void' ? `　由 ${esc(r.updatedBy || '')} 作廢` : ''}</p></td></tr>` : ''}`;
   }).join('') || `<tr><td colspan="7" class="empty">這個月份還沒有符合條件的套印記錄。</td></tr>`;
@@ -538,6 +541,7 @@ async function recAction(act, rid) {
   if (!t) { toast('這筆記錄的版型已經被刪除'); return; }
   const row = {};
   t.columns.forEach(c => { if (c.kind === 'input' && r.values[c.name] != null) row[c.name] = r.values[c.name]; });
+  if (act === 'toSet') { await addToSet(t, [row]); return; }
   ST.local.active = t.id; saveLocal(); await loadDraft(t.id);
   if (act === 'reprint') { ST.forms[t.id] = row; renderHeader(); await go('single'); toast('已帶入逐筆套印，確認內容後再列印'); }
   if (act === 'toBatch') { ST.drafts[t.id].push(Object.assign(row, { _sel: true })); saveDraft(t); renderHeader(); toast(`已加入「${t.name}」的批次資料`); }
@@ -861,6 +865,10 @@ async function renderSettings() {
       <li>到「印表機校正」選擇這台電腦要用的印表機，印一張校正頁，量測後按「依量測調整」。</li>
       <li>到「往來對象」建立常用的受款人、帳戶或買受人（也可以匯入 Excel）。</li>
       <li>在「逐筆套印」輸入資料後按 Enter 列印；整批資料用「批次套印」貼上或匯入 Excel。建議先用影印的空白單據試印。</li></ol>
+    <h4>每月固定單據</h4>
+    <ul><li>到「每月固定」新增一組（例如「每月 5 日 房租與水電」），再加入單據；也可以在「批次套印」勾選資料後按「存成每月固定」，或在「套印記錄」按「加入每月固定」。</li>
+      <li>設定提醒日後，過了那一天還沒印完，開啟程式時上方會出現提醒。</li>
+      <li>按「列印本月單據」可先修改金額，日期自動帶入當天；換一種單據前會提示要放入哪一種、幾張。</li></ul>
     <h4>多人共用</h4>
     <ul><li>版型只要一位同仁調好，其他人就能直接使用；但每台電腦的印表機位置不同，各自要校正一次。</li>
       <li>兩個人同時修改同一個版型時，以最後存檔的為準。建議指定一位同仁負責調整版型。</li>
@@ -1224,8 +1232,10 @@ async function boot() {
   renderDatalists(); renderHeader();
   ST.booted = true;
   await go(ST.local.tab && RENDER[ST.local.tab] ? ST.local.tab : 'single');
+  checkReminders();
   setInterval(refresh, 15000);
+  setInterval(checkReminders, 30 * 60 * 1000);
   loadPrinters();
   api.checkUpdate().then(u => { if (u) showUpdate(u); }).catch(() => {});
 }
-boot().catch(fail);
+window.addEventListener('DOMContentLoaded', () => boot().catch(fail));

@@ -28,7 +28,7 @@ async function atomicWrite(file, text) {
 }
 
 /* ---------- 共用資料夾 ---------- */
-const KIND_RE = /^(templates|parties|records\/\d{4}-\d{2}|serials\/[\w-]{1,40}\/(books|used))$/;
+const KIND_RE = /^(templates|parties|sets|records\/\d{4}-\d{2}|serials\/[\w-]{1,40}\/(books|used))$/;
 const ID_RE = /^[\p{L}\p{N}_-][\p{L}\p{N}_.-]{0,79}$/u;
 function dataDir() { if (!local.dataDir) throw new Error('尚未設定資料夾'); return local.dataDir; }
 function kindDir(kind) {
@@ -67,7 +67,7 @@ async function dirStatus(dir) {
   return st;
 }
 async function initDir(dir) {
-  for (const d of ['templates', 'parties', 'records', 'serials', UPDATE_DIR]) await fsp.mkdir(path.join(dir, d), { recursive: true });
+  for (const d of ['templates', 'parties', 'sets', 'records', 'serials', UPDATE_DIR]) await fsp.mkdir(path.join(dir, d), { recursive: true });
   const mk = path.join(dir, MARKER);
   try { await fsp.access(mk); } catch (e) {
     await fsp.writeFile(mk, JSON.stringify({ app: '單據套印工具', format: 1, createdAt: new Date().toISOString(), createdBy: local.userName || '' }, null, 1));

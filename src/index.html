@@ -8,6 +8,7 @@
 </head>
 <body>
 <div id="updateBar" hidden></div>
+<div id="remindBar" class="remind" hidden></div>
 <header id="hdr">
   <h1>單據套印工具</h1>
   <label class="hsel">版型 <select id="tplSel"></select></label>
@@ -19,6 +20,7 @@
 <nav class="tabs" role="tablist" id="tabs">
   <button data-tab="single" role="tab">逐筆套印</button>
   <button data-tab="batch" role="tab">批次套印</button>
+  <button data-tab="monthly" role="tab">每月固定</button>
   <button data-tab="records" role="tab">套印記錄</button>
   <button data-tab="parties" role="tab">往來對象</button>
   <button data-tab="design" role="tab">版型設計</button>
@@ -82,5 +84,6 @@
 <script src="core.js"></script>
 <script src="banks.js"></script>
 <script src="app.js"></script>
+<script src="monthly.js"></script>
 </body>
 </html>

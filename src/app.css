@@ -15,6 +15,8 @@ html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);
   font-family:"Microsoft JhengHei","微軟正黑體","PingFang TC","Noto Sans CJK TC",system-ui,sans-serif;font-size:14px;line-height:1.5}
 body{display:flex;flex-direction:column}
 #updateBar{background:var(--form);color:var(--on-form);padding:8px 20px;display:flex;gap:12px;align-items:center}
+#remindBar{background:var(--stamp-soft);color:var(--stamp);padding:8px 20px;display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--stamp)}
+#remindBar .btn{border-color:var(--stamp);color:var(--stamp)}
 #updateBar .btn{background:var(--on-form);color:var(--form);border-color:var(--on-form)}
 header#hdr{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 20px;background:var(--surface);border-bottom:3px double var(--form)}
 header h1{font-size:18px;margin:0 6px 0 0;color:var(--form);letter-spacing:.12em;font-weight:700}
