@@ -47,7 +47,7 @@ function cal(t) {
   const all = ST.local.calib || (ST.local.calib = {}), k = t.id + '|' + (pset(t).printer || '');
   return all[k] || (all[k] = { dx: 0, dy: 0, sx: 100, sy: 100 });
 }
-const printerLabel = name => name || '系統預設印表機';
+const printerLabel = name => name || (ST.info && ST.info.web ? '列印對話框選擇的印表機' : '系統預設印表機');
 async function loadPrinters() { try { ST.printers = await api.printers(); } catch (e) { ST.printers = []; } }
 
 /* ---------- 版型、草稿、往來對象 ---------- */
@@ -766,17 +766,17 @@ async function renderPrinter() {
   view.innerHTML = `<div class="split"><div class="panel" style="max-height:none">
     <h3>這台電腦怎麼印「${esc(t.name)}」</h3>
     <div class="row2">
-      <label>印表機</label><span class="pair"><select data-ps="printer" style="flex:1;width:auto">
+      ${ST.info.web ? '<label>印表機</label><span class="note">網頁版在列印對話框選擇印表機；「紙張大小」選自訂格式，「邊界」選「無」。</span>' : `<label>印表機</label><span class="pair"><select data-ps="printer" style="flex:1;width:auto">
         <option value="">系統預設印表機${def ? `（${esc(def.displayName)}）` : ''}</option>
         ${pl.map(p => opt(esc(p.name), esc(ps.printer), esc(p.displayName))).join('')}
         ${missing ? `<option value="${esc(ps.printer)}" selected>${esc(ps.printer)}（找不到）</option>` : ''}</select>
-        <button class="btn sm" data-a="reloadPrinters">重新整理</button></span>
+        <button class="btn sm" data-a="reloadPrinters">重新整理</button></span>`}
       <label>紙張大小</label><select data-ps="paper">${opt('custom', ps.paper, `依版型尺寸 ${t.w} × ${t.h} mm`)}${opt('driver', ps.paper, '使用印表機目前設定的紙張')}</select>
       <label>單據放入方向</label><select data-ps="rotate">${opt(0, ps.rotate, '和畫面相同')}${opt(90, ps.rotate, '順時針轉 90 度')}${opt(270, ps.rotate, '逆時針轉 90 度')}${opt(180, ps.rotate, '上下顛倒')}</select>
       <label>每張印幾份</label><input type="number" min="1" max="9" data-ps="copies" value="${ps.copies || 1}">
     </div>
     <label class="chk"><input type="checkbox" data-ps="bold" ${ps.bold ? 'checked' : ''}> 字體加粗（點陣式印表機建議開啟）</label>
-    <label class="chk"><input type="checkbox" data-ps="dialog" ${ps.dialog ? 'checked' : ''}> 每次列印都先顯示印表機對話框</label>
+    ${ST.info.web ? '' : `<label class="chk"><input type="checkbox" data-ps="dialog" ${ps.dialog ? 'checked' : ''}> 每次列印都先顯示印表機對話框</label>`}
     <h3>位置校正：${esc(printerLabel(ps.printer))}</h3>
     <div class="row2">
       <label>往右移 (mm)</label><input type="number" step="0.1" data-cal="dx" value="${c.dx}">
@@ -847,7 +847,7 @@ async function renderSettings() {
     <p class="note">名字會記錄在套印記錄裡。</p></section>
   <section class="card"><h3>資料夾</h3>
     <p>${shared ? '和同仁共用' : '只存在這台電腦'}</p><div class="path">${esc(ST.local.dataDir || '')}</div>
-    <div class="toolbar"><button class="btn" data-a="openDir">開啟資料夾</button><button class="btn" data-a="changeShared">改用其他共用資料夾</button>${shared ? '<button class="btn" data-a="changeLocal">改成只存在這台電腦</button>' : ''}</div>
+    <div class="toolbar">${ST.info.web ? '' : '<button class="btn" data-a="openDir">開啟資料夾</button>'}<button class="btn" data-a="changeShared">改用其他共用資料夾</button>${shared ? '<button class="btn" data-a="changeLocal">改成只存在這台電腦</button>' : ''}</div>
     <p class="note">版型、往來對象、套印記錄和號碼登錄都存在這個資料夾。印表機、校正值和批次草稿只存在這台電腦。換資料夾不會刪除原本的資料。</p>
     <label class="chk"><input type="checkbox" id="setAutoParty" ${ST.local.autoParty !== false ? 'checked' : ''}> 列印後自動新增或更新往來對象</label></section>
   <section class="card"><h3>版型與印表機設定的匯出、匯入</h3>
@@ -855,10 +855,10 @@ async function renderSettings() {
     <p class="note">匯入也支援上一版網頁工具的備份檔，會一併帶入當時的校正值和資料。</p>
     <div class="toolbar"><button class="btn" data-a="exportPrinters">匯出這台電腦的印表機設定</button><button class="btn" data-a="importPrinters">匯入印表機設定</button></div>
     <p class="note">同仁用同型號的印表機時，可以把校正好的設定匯出給對方，省去重新校正。</p></section>
-  <section class="card"><h3>版本與更新</h3>
+  ${ST.info.web ? `<section class="card"><h3>版本與更新</h3><p>網頁版 ${esc(info.version)}</p><p class="note">網頁版不需要安裝。要更新時，把新版的「單據套印工具.html」覆蓋共用資料夾裡的舊檔，同仁重新開啟即可。</p></section>` : `<section class="card"><h3>版本與更新</h3>
     <p>目前版本 ${esc(info.version)}</p>
     <div class="toolbar"><button class="btn" data-a="checkUpdate">檢查更新</button><button class="btn" data-a="openUpdateDir">開啟安裝檔資料夾</button></div>
-    <p class="note">把新版的 SlipPrinter-Setup-版本.exe 放進共用資料夾裡的「安裝檔」資料夾，同仁開啟程式時就會看到更新提示。</p></section>
+    <p class="note">把新版的 SlipPrinter-Setup-版本.exe 放進共用資料夾裡的「安裝檔」資料夾，同仁開啟程式時就會看到更新提示。</p></section>`}
   <section class="card help" style="grid-column:1/-1"><h3>使用說明</h3>
     <h4>第一次使用</h4>
     <ol><li>到「版型設計」選擇單據，上傳空白單據的掃描圖，把每個欄位拖到對應的格線上。紙張寬高請用尺量實際尺寸。</li>
@@ -1213,9 +1213,9 @@ function showSetup() {
 }
 function showUnreachable() {
   return new Promise(res => {
-    view.innerHTML = `<div class="card" style="max-width:620px"><h2>找不到資料夾</h2>
+    view.innerHTML = `<div class="card" style="max-width:620px"><h2>${ST.info.web ? '連接資料夾' : '找不到資料夾'}</h2>
       <div class="path">${esc(ST.local.dataDir)}</div>
-      <p>可能是網路磁碟還沒連線、NAS 沒有開機，或資料夾被移動了。</p>
+      <p>${ST.info.web ? '網頁版每次開啟都需要重新允許瀏覽器存取資料夾。按「再試一次」，再選「允許」或「編輯檔案」。' : '可能是網路磁碟還沒連線、NAS 沒有開機，或資料夾被移動了。'}</p>
       <div class="toolbar"><button class="btn pri" id="urRetry">再試一次</button><button class="btn" id="urChange">選擇其他資料夾</button></div></div>`;
     $('#urRetry').onclick = async () => { const st = await api.dirStatus(ST.local.dataDir); if (st.exists) res(); else toast('仍然找不到這個資料夾'); };
     $('#urChange').onclick = async () => { await showSetup(); res(); };

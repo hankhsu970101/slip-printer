@@ -1,7 +1,7 @@
 {
   "name": "slip-printer",
   "productName": "單據套印工具",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "銀行存款單、提款單、匯款單、手開發票套印",
   "main": "main.js",
   "author": "Hank",
@@ -11,7 +11,8 @@
     "start": "electron .",
     "dist": "electron-builder --win --x64 --publish never",
     "test:e2e": "node test/multi-user.e2e.js",
-    "postinstall": "node scripts/patch-builder.js"
+    "postinstall": "node scripts/patch-builder.js",
+    "build:web": "node tools/build-web.js"
   },
   "devDependencies": {
     "electron": "^37.10.3",
