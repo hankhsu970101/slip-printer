@@ -57,6 +57,17 @@ npm run test:e2e   # Linux 無螢幕環境請用 xvfb-run npm run test:e2e
 
 測試時設定環境變數 `SLIP_FAKE_PRINT=<資料夾>` 會把送往印表機的內容改存成 PDF，`SLIP_USERDATA=<資料夾>` 可模擬另一台電腦。
 
+## 重新量測銀行版型
+
+`scan/銀行單據空白樣張.pdf` 是 8 種銀行單據的空白樣張（300 dpi 掃描）。`src/banks.js` 由 `tools/gen_banks.py` 依這份掃描的像素座標產生，修改座標後執行：
+
+```
+pdftoppm -r 300 -png scan/銀行單據空白樣張.pdf scan/hr
+python tools/gen_banks.py
+```
+
+掃描新樣張時只放空白單據，不要放填過資料的。
+
 ## 檔案結構
 
 ```
@@ -65,4 +76,7 @@ preload.js    畫面可以呼叫的功能
 src/core.js   格式化、中文大寫金額、公式、組版（不依賴畫面，可單獨測試）
 src/app.js    畫面：逐筆套印、批次、記錄、往來對象、版型設計、印表機校正、設定
 src/vendor/   SheetJS（讀寫 Excel）
+src/banks.js  銀行單據版型（由 tools/gen_banks.py 產生）
+scan/         銀行單據空白樣張
+tools/        網頁版打包、掃描量測工具
 ```
