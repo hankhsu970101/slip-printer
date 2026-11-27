@@ -1,9 +1,10 @@
+import os
 import sys, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 p,x0,y0,x1,y1,out=sys.argv[1:7]; sc=float(sys.argv[7]) if len(sys.argv)>7 else 1.0
 step=int(sys.argv[8]) if len(sys.argv)>8 else 100
 x0,y0,x1,y1=map(int,(x0,y0,x1,y1))
-a=np.asarray(Image.open(f'/home/claude/scan/hr-{p}.png').convert('RGB')).astype(float)[y0:y1,x0:x1]
+a=np.asarray(Image.open(os.path.join(os.environ.get('SCAN_DIR', 'scan'), f'hr-{p}.png')).convert('RGB')).astype(float)[y0:y1,x0:x1]
 m=a.min(2); m=np.clip((m-150)/(250-150),0,1)*255
 im=Image.fromarray(m.astype('uint8')).convert('RGB')
 im=im.resize((int(im.width*sc),int(im.height*sc)))

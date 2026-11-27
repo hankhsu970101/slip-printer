@@ -1,9 +1,11 @@
 """由 300 dpi 掃描檔量測值產生銀行單據版型（src/banks.js）。座標輸入為掃描像素，輸出為 mm。"""
-import json, base64, io, sys
+import json, base64, io, os, sys
 from PIL import Image
 K = 25.4 / 300
 PT = 0.3528
-OUT = '/home/claude/slip-printer/src/banks.js'
+# 用法：SCAN_DIR=<300 dpi 掃描頁 hr-1.png… 所在資料夾> python tools/gen_banks.py
+SCAN_DIR = os.environ.get('SCAN_DIR', 'scan')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'banks.js')
 LAYOUT = 'scan-2026-11-26'
 
 class T:
@@ -29,7 +31,7 @@ class T:
         for tf, r in (('rocY', yr), ('m', mr), ('d', dr)):
             s._f('日期', tf, s.mx(r), round(s.my(cy) - fs * PT / 2, 2), fs=fs, align='right')
     def bg(s):
-        im = Image.open(f'/home/claude/scan/hr-{s.page}.png').convert('RGB')
+        im = Image.open(os.path.join(SCAN_DIR, f'hr-{s.page}.png')).convert('RGB')
         W, H = round(s.d['w'] / K), round(s.d['h'] / K)
         canvas = Image.new('RGB', (W, H), 'white')
         canvas.paste(im.crop((s.ox, s.oy, s.ox + W, s.oy + H)), (0, 0))

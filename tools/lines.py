@@ -1,8 +1,9 @@
+import os
 import sys, numpy as np
 from PIL import Image
 _c={}
 def img(p):
-    if p not in _c: _c[p]=np.asarray(Image.open(f'/home/claude/scan/hr-{p}.png').convert('RGB')).astype(int).min(2)
+    if p not in _c: _c[p]=np.asarray(Image.open(os.path.join(os.environ.get('SCAN_DIR', 'scan'), f'hr-{p}.png')).convert('RGB')).astype(int).min(2)
     return _c[p]
 def lines(p,x0,x1,y0,y1,axis='v',frac=0.4,thr=190):
     a=img(p)[y0:y1,x0:x1]<thr
